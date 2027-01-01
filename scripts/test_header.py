@@ -1,11 +1,14 @@
 """Run: python3 -m unittest discover -s scripts"""
 
+import contextlib
+import io
 import json
 import math
 import re
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from unittest import mock
 
 import build_header
 
@@ -146,6 +149,12 @@ class Header(unittest.TestCase):
         # unnoticed.
         for theme, svg in self.svg.items():
             self.assertEqual((ROOT / "assets" / f"header-{theme}.svg").read_text(), svg, theme)
+
+    def test_build_writes_both_headers_atomically(self):
+        with mock.patch.object(build_header, "write_atomic") as write, contextlib.redirect_stdout(io.StringIO()):
+            build_header.main()
+        want = [mock.call(ROOT / "assets" / f"header-{theme}.svg", svg) for theme, svg in self.svg.items()]
+        self.assertEqual(write.call_args_list, want)
 
     def test_outline_keeps_its_lead_in(self):
         delays = [float(a) for a in re.findall(r"animation-delay:([\d.]+)s", self.svg["dark"])]

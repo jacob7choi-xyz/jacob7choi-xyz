@@ -22,6 +22,7 @@ from pathlib import Path
 
 import sigpath
 from brand import MONO, THEMES, gradient
+from files import write_atomic
 
 ROOT = Path(__file__).resolve().parent.parent
 W, H = 1000, 300
@@ -366,7 +367,7 @@ def main() -> None:
     sig = json.loads((ROOT / "scripts" / "data" / "signature.json").read_text())
     for theme in THEMES:
         out = ROOT / "assets" / f"header-{theme}.svg"
-        out.write_text(render(theme, sig))
+        write_atomic(out, render(theme, sig))
         print(f"wrote {out.relative_to(ROOT)} ({out.stat().st_size:,} bytes)")
 
 

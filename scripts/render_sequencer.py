@@ -20,7 +20,8 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 from brand import MONO, THEMES, gradient
-from contributions import ACCOUNTS, fetch, merge, parse_calendar, write_atomic
+from contributions import ACCOUNTS, fetch, merge, parse_calendar
+from files import write_atomic
 
 CELL, GAP = 14, 4
 STEP = CELL + GAP

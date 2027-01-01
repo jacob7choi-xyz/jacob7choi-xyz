@@ -17,11 +17,8 @@ Security posture:
 
 import datetime as dt
 import json
-import os
 import re
-import tempfile
 import urllib.request
-from pathlib import Path
 
 ACCOUNTS = ("jacob7choi-xyz", "jacobjax7choi")
 
@@ -127,14 +124,3 @@ def merge(calendars: list[dict[dt.date, int]]) -> list[tuple[dt.date, int]]:
         out.append((d, sum(c.get(d, 0) for c in calendars)))
         d += dt.timedelta(days=1)
     return out
-
-
-def write_atomic(path: Path, text: str) -> None:
-    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".tmp-", suffix=".svg")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(text)
-        os.replace(tmp, path)
-    except BaseException:
-        os.unlink(tmp)
-        raise
