@@ -30,7 +30,8 @@ MAX_BYTES = 2_000_000
 MAX_DAILY = 50_000  # far above any real day; guards against garbage, not a quota
 LOGIN_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}")
 DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
-MAX_SPAN = 378  # most days one calendar may hold; the merged range may not exceed it
+MAX_SPAN = 378  # most days one calendar may hold
+MAX_EDGE_OFFSET = 1  # days by which the accounts' first or last dates may differ
 
 QUERY = """query($login:String!){user(login:$login){contributionsCollection{
 contributionCalendar{weeks{contributionDays{date contributionCount}}}}}}"""
@@ -113,12 +114,13 @@ def parse_calendar(payload: dict, login: str) -> dict[dt.date, int]:
 
 def merge(calendars: list[dict[dt.date, int]]) -> list[tuple[dt.date, int]]:
     """Sum per day across accounts over one contiguous date range."""
-    start = min(min(c) for c in calendars)
-    end = max(max(c) for c in calendars)
-    # Accounts may differ by a day at the edges (time zones). Calendars that
-    # barely overlap mean one response is wrong, so refuse to draw them.
-    if (end - start).days + 1 > MAX_SPAN:
-        raise DataError("calendars do not cover the same year")
+    starts = [min(c) for c in calendars]
+    ends = [max(c) for c in calendars]
+    # Accounts may differ by a day at the edges (time zones). A wider offset
+    # would draw days that count only one account, so refuse it.
+    if max((max(edge) - min(edge)).days for edge in (starts, ends)) > MAX_EDGE_OFFSET:
+        raise DataError("calendars do not cover the same days")
+    start, end = min(starts), max(ends)
     out = []
     d = start
     while d <= end:

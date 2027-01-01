@@ -143,18 +143,26 @@ class Fetch(unittest.TestCase):
 
 
 class MergeAndRender(unittest.TestCase):
-    def test_merge_sums_and_fills_gaps(self):
-        a = {dt.date(2026, 1, 1): 2, dt.date(2026, 1, 3): 1}
-        b = {dt.date(2026, 1, 1): 3}
+    def test_merge_sums_shared_days_and_keeps_edge_days(self):
+        a = {dt.date(2026, 1, 1): 2, dt.date(2026, 1, 2): 1}
+        b = {dt.date(2026, 1, 2): 3, dt.date(2026, 1, 3): 4}
         self.assertEqual(
             merge([a, b]),
-            [(dt.date(2026, 1, 1), 5), (dt.date(2026, 1, 2), 0), (dt.date(2026, 1, 3), 1)],
+            [(dt.date(2026, 1, 1), 2), (dt.date(2026, 1, 2), 4), (dt.date(2026, 1, 3), 4)],
         )
 
     def test_merge_tolerates_a_one_day_edge_offset(self):
         a = parse_calendar(payload(start=dt.date(2025, 10, 12)), "a")
         b = parse_calendar(payload(start=dt.date(2025, 10, 13)), "b")
         self.assertEqual(len(merge([a, b])), 372)
+
+    def test_merge_refuses_a_two_day_offset_at_either_end(self):
+        a = parse_calendar(payload(start=dt.date(2025, 10, 12), days=371), "a")
+        late_start = parse_calendar(payload(start=dt.date(2025, 10, 14), days=369), "b")
+        early_end = parse_calendar(payload(start=dt.date(2025, 10, 12), days=369), "b")
+        for name, b in (("start", late_start), ("end", early_end)):
+            with self.subTest(end=name), self.assertRaises(DataError):
+                merge([a, b])
 
     def test_merge_refuses_calendars_from_different_years(self):
         a = parse_calendar(payload(start=dt.date(2024, 10, 13)), "a")
