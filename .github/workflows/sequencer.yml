@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   render:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       # Needed only to push the output branch. The calendar query reads public
