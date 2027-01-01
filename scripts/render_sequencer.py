@@ -38,10 +38,10 @@ FLASH = "#ffffff"
 # that lifts the colour of every square it passes, so the step reads as
 # light hitting the grid rather than a dark bar crossing it.
 PLAYHEAD = {"dark": (2, "#ffffff", 0.7), "light": (8, "#ffffff", 0.75)}
-# Light mode outlines every square and sets all text in near-black (GitHub's
-# own text colour) so the grid stays crisp on white. Dark mode needs neither.
-OUTLINE = {"dark": None, "light": THEMES["light"]["ink"]}
-TEXT = {"dark": THEMES["dark"]["muted"], "light": THEMES["light"]["ink"]}
+# Every square is outlined so quiet days stay visible. Light mode uses
+# near-black, which keeps the grid crisp on white. Dark mode uses a mid grey,
+# since near-white outlines compete with the colours.
+OUTLINE = {"dark": "#6e7681", "light": THEMES["light"]["ink"]}
 LEVEL_OPACITY = (0, 0.32, 0.55, 0.78, 1.0)
 
 
@@ -114,20 +114,19 @@ def render(days, theme: str) -> str:
     )
     start, end = days[0][0], days[-1][0]
     total = sum(c for _, c in days)
-    edge = f' stroke="{OUTLINE[theme]}" stroke-width="1"' if OUTLINE[theme] else ""
     ph_w, ph_fill, ph_op = PLAYHEAD[theme]
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="100%" role="img" aria-labelledby="t">
 <title id="t">{escape(f"Contribution calendar, {start:%b %Y} to {end:%b %Y}, drawn as a step sequencer")}</title>
 <style>{css}</style>
 <defs>{gradient("g", theme, LEFT, W)}</defs>
-<g font-family="{MONO}" font-size="11" fill="{TEXT[theme]}">
+<g font-family="{MONO}" font-size="11" fill="{pal['ink']}">
 {"".join(months)}
 {"".join(f'<text x="0" y="{TOP + r * STEP + 11}">{name}</text>' for r, name in enumerate(WEEKDAYS))}
 <text x="0" y="18" font-size="15" font-weight="600" fill="{pal['ink']}">{escape(f"{total:,} contributions in the last year")}</text>
 <text x="{LEFT}" y="{H - 6}">{escape(f"{start:%b %Y} to {end:%b %Y} · Personal + Work Accounts")}</text>
 <text x="{legend_x}" y="{H - 6}">Less</text><text x="{W}" y="{H - 6}" text-anchor="end">More</text>
 </g>
-<g{edge}>{"".join(cells)}{legend}</g>
+<g stroke="{OUTLINE[theme]}" stroke-width="1">{"".join(cells)}{legend}</g>
 <g class="ph"><rect x="{LEFT - 2 - ph_w / 2}" y="{TOP - 4}" width="{ph_w}" height="{7 * STEP - GAP + 8}" rx="{ph_w / 2}" fill="{ph_fill}" opacity="{ph_op}"/></g>
 {"".join(flashes)}
 </svg>

@@ -245,14 +245,15 @@ class MergeAndRender(unittest.TestCase):
         days = merge([parse_calendar(payload(), "a")])
         self.assertIn(">Oct 2025 to Oct 2026 · Personal + Work Accounts<", render(days, "dark"))
 
-    def test_light_mode_outlines_every_square(self):
+    def test_every_square_is_outlined_and_labels_use_the_ink_colour(self):
         days = merge([parse_calendar(payload(), "a")])
-        light = render(days, "light")
-        ink = THEMES["light"]["ink"]
-        self.assertIn(f'<g stroke="{ink}" stroke-width="1">', light)
-        self.assertNotIn(f'stroke="{ink}" stroke-width="1"', render(days, "dark"))
-        # Faint cells must not fade their outline along with their fill.
-        self.assertNotIn(' opacity="0.32"', light)
+        for theme, outline in (("dark", "#6e7681"), ("light", THEMES["light"]["ink"])):
+            svg = render(days, theme)
+            with self.subTest(theme=theme):
+                self.assertIn(f'<g stroke="{outline}" stroke-width="1">', svg)
+                self.assertIn(f'font-size="11" fill="{THEMES[theme]["ink"]}">', svg)
+                # Faint cells must not fade their outline along with their fill.
+                self.assertNotIn(' opacity="0.32"', svg)
 
     def test_levels_are_bounded_and_monotone(self):
         self.assertEqual(levels([0, 0, 0]), [0, 0, 0])
