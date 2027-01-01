@@ -2,23 +2,41 @@ name: sequencer
 
 # Re-renders the contribution sequencer every 12 hours and force-pushes it as the
 # single commit on the `output` branch, so the renders never add history to
-# main. The README links to the files on that branch.
+# main. The README links to the files on that branch. Pushes to main and pull
+# requests run the tests only.
 
 on:
+  push:
+    branches: [main]
+  pull_request:
   schedule:
     - cron: "0 4,16 * * *" # midnight and noon US Eastern (EDT); 11 PM / 11 AM under EST, since cron is UTC
   workflow_dispatch:
 
 permissions: {}
 
-concurrency:
-  group: sequencer
-  cancel-in-progress: false
-
 jobs:
-  render:
+  test:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Test
+        run: python3 -m unittest discover -s scripts
+
+  render:
+    needs: test
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    concurrency:
+      group: sequencer
+      cancel-in-progress: false
     permissions:
       # Needed only to push the output branch. The calendar query reads public
       # data and needs no scope. Splitting render and publish into two jobs
@@ -32,9 +50,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Test
-        run: python3 -m unittest discover -s scripts
 
       - name: Render
         env:
