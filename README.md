@@ -25,6 +25,6 @@ AI/Agentic Pipeline Engineer at [MCGI @ The Jackson Laboratory](https://www.jax.
   <img alt="Contribution calendar for the last year across personal and work accounts, drawn as a step sequencer" src="https://raw.githubusercontent.com/jacob7choi-xyz/jacob7choi-xyz/output/sequencer-light.svg" width="100%">
 </picture>
 
-**Stack:** Python · PyTorch · FastAPI · Semantic Kernel · GraphRAG · TypeScript · React / Next.js · Docker · GCP
+**Stack:** Python · PyTorch · FastAPI · Semantic Kernel · GraphRAG · TypeScript · React / Next.js · Docker · AWS
 
 [jacobjchoi.com](https://www.jacobjchoi.com/) · [LinkedIn](https://www.linkedin.com/in/jacobjchoi/) · [X](https://x.com/jacob7choii)
