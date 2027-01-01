@@ -2,12 +2,17 @@
 
 import copy
 import datetime as dt
+import threading
 import unittest
+import urllib.error
 import xml.etree.ElementTree as ET
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from unittest import mock
 
+import contributions
 from brand import THEMES
-from contributions import LOGIN_RE, DataError, merge, parse_calendar
-from render_sequencer import levels, render
+from contributions import LOGIN_RE, DataError, fetch, merge, parse_calendar
+from render_sequencer import LEFT, STEP, TOP, levels, render
 from test_header import resting_transforms
 
 
@@ -83,6 +88,60 @@ class Logins(unittest.TestCase):
             self.assertFalse(LOGIN_RE.fullmatch(bad), bad)
 
 
+class Fetch(unittest.TestCase):
+    """fetch() against a local server standing in for api.github.com."""
+
+    def serve(self, status, headers=(), body=b"{}"):
+        seen = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def answer(self):
+                self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                seen.append((self.path, self.headers.get("Authorization")))
+                # Only the first request gets the scripted answer, so a client
+                # that follows a redirect succeeds instead of looping.
+                first = len(seen) == 1
+                self.send_response(status if first else 200)
+                for name, value in headers if first else ():
+                    self.send_header(name, value)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            do_GET = do_POST = answer
+
+            def log_message(self, *args):
+                pass
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(thread.join)
+        self.addCleanup(server.shutdown)
+        api = mock.patch.object(contributions, "API", f"http://127.0.0.1:{server.server_port}/graphql")
+        api.start()
+        self.addCleanup(api.stop)
+        return seen
+
+    def test_returns_the_decoded_body(self):
+        seen = self.serve(200, body=b'{"data": 1}')
+        self.assertEqual(fetch("a", "token"), {"data": 1})
+        self.assertEqual(seen, [("/graphql", "bearer token")])
+
+    def test_a_redirect_never_receives_the_token(self):
+        seen = self.serve(302, headers=[("Location", "/elsewhere")])
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            fetch("a", "token")
+        caught.exception.close()
+        self.assertEqual([path for path, _ in seen], ["/graphql"])
+
+    def test_rejects_an_oversized_response(self):
+        self.serve(200, body=b'{"data": 1}')
+        with mock.patch.object(contributions, "MAX_BYTES", 5), self.assertRaises(DataError):
+            fetch("a", "token")
+
+
 class MergeAndRender(unittest.TestCase):
     def test_merge_sums_and_fills_gaps(self):
         a = {dt.date(2026, 1, 1): 2, dt.date(2026, 1, 3): 1}
@@ -127,6 +186,26 @@ class MergeAndRender(unittest.TestCase):
         # 10px, and the flash/ring overlays carry class="f" or class="r".
         cells = [r for r in root.iter(f"{ns}rect") if r.get("width") == "14" and not r.get("class")]
         self.assertEqual(len(cells), len(days))
+
+    def test_each_day_sits_in_its_week_and_weekday(self):
+        # Calendars start on a Sunday; a one-day edge offset between accounts
+        # can make the merged range start on a Saturday.
+        for start in (dt.date(2025, 10, 12), dt.date(2025, 10, 11)):
+            days = merge([parse_calendar(payload(start=start), "a")])
+            first_sunday = start - dt.timedelta(days=start.isoweekday() % 7)
+            want = []
+            for d, _ in days:
+                week, weekday = divmod((d - first_sunday).days, 7)
+                want.append((LEFT + week * STEP, TOP + weekday * STEP))
+            root = ET.fromstring(render(days, "dark"))
+            rects = root.iter("{http://www.w3.org/2000/svg}rect")
+            got = [(int(r.get("x")), int(r.get("y"))) for r in rects if r.get("width") == "14" and not r.get("class")]
+            with self.subTest(start=start):
+                self.assertEqual(got, want)
+
+    def test_reduced_motion_stops_every_animation(self):
+        svg = render(merge([parse_calendar(payload(), "a")]), "dark")
+        self.assertIn("@media (prefers-reduced-motion:reduce){.f,.r,.ph{animation:none}}", svg)
 
     def test_labels_cover_both_ends_and_every_weekday(self):
         days = merge([parse_calendar(payload(), "a")])
