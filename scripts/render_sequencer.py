@@ -123,7 +123,7 @@ def render(days, theme: str) -> str:
 {"".join(months)}
 {"".join(f'<text x="0" y="{TOP + r * STEP + 11}">{name}</text>' for r, name in enumerate(WEEKDAYS))}
 <text x="0" y="18" font-size="15" font-weight="600" fill="{pal['ink']}">{escape(f"{total:,} contributions in the last year")}</text>
-<text x="{LEFT}" y="{H - 6}">{escape(f"{start:%b %Y} – {end:%b %Y} · Personal + Work Accounts")}</text>
+<text x="{LEFT}" y="{H - 6}">{escape(f"{start:%b %Y} to {end:%b %Y} · Personal + Work Accounts")}</text>
 <text x="{legend_x}" y="{H - 6}">Less</text><text x="{W}" y="{H - 6}" text-anchor="end">More</text>
 </g>
 <g{edge}>{"".join(cells)}{legend}</g>

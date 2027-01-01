@@ -241,6 +241,10 @@ class MergeAndRender(unittest.TestCase):
         self.assertEqual(total, 3 * 371)
         self.assertIn(f"{total:,} contributions in the last year", render(days, "dark"))
 
+    def test_footer_spells_out_the_date_range(self):
+        days = merge([parse_calendar(payload(), "a")])
+        self.assertIn(">Oct 2025 to Oct 2026 · Personal + Work Accounts<", render(days, "dark"))
+
     def test_light_mode_outlines_every_square(self):
         days = merge([parse_calendar(payload(), "a")])
         light = render(days, "light")
